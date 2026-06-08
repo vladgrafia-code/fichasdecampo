@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P.E.S.T. — Fichas de Campo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@400;600;700&family=Source+Serif+4:wght@300;400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0c0b; --surf:#0e1210; --surf2:#111413; --border:#1f2b24;
+  --accent:#3dff6e; --adim:#1a4a28; --danger:#ff3d3d; --warn:#d4ff3d;
+  --text:#c8d4cc; --tdim:#5a6e60; --tbright:#e8f0ea;
+  --pe:#4dd9ff; --san:#ff8c3d; --pv:#ff3d6e;
+}
+body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia,serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.05) 2px,rgba(0,0,0,0.05) 4px);pointer-events:none;z-index:9997;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);}
+@keyframes radpulse{0%,100%{filter:drop-shadow(0 0 5px rgba(61,255,110,.4))}50%{filter:drop-shadow(0 0 12px rgba(61,255,110,.8))}}
+@keyframes modalin{from{transform:scale(.96) translateY(-8px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+/* TICKER */
+.ticker{background:var(--surf);border-bottom:1px solid var(--border);overflow:hidden;padding:4px 0;}
+.ticker span{display:inline-block;white-space:nowrap;animation:ticker 50s linear infinite;padding-left:100%;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.15em;color:var(--tdim);}
+/* LAYOUT */
+header{background:var(--surf);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.hdr{max-width:1400px;margin:0 auto;padding:0 20px;height:58px;display:flex;align-items:center;gap:16px;}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer;background:none;border:none;padding:0;}
+.logo-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:18px;letter-spacing:.3em;color:var(--accent);line-height:1;}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:7px;letter-spacing:.08em;color:var(--tdim);}
+.rad-svg{animation:radpulse 3s ease-in-out infinite;}
+.hdr-div{width:1px;height:28px;background:var(--border);}
+.hdr-title{font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;letter-spacing:.2em;color:var(--tdim);text-transform:uppercase;}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.date-disp{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--tdim);border-left:1px solid var(--border);padding-left:12px;}
+/* MAIN LAYOUT */
+.app{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 58px - 28px);}
+/* SIDEBAR */
+.sidebar{background:var(--surf);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto;}
+.sb-header{padding:16px 16px 12px;border-bottom:1px solid var(--border);}
+.sb-title{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.15em;color:var(--tdim);margin-bottom:10px;}
+.btn-new-ficha{width:100%;background:var(--accent);color:#000;border:none;font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;letter-spacing:.2em;padding:9px;cursor:pointer;transition:all .2s;}
+.btn-new-ficha:hover{background:#5fff88;}
+.sb-search{width:100%;background:var(--bg);border:1px solid var(--border);border-top:none;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;padding:7px 10px;outline:none;}
+.sb-search:focus{border-color:var(--accent);}
+.ficha-list{flex:1;overflow-y:auto;padding:6px;}
+.ficha-item{background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--adim);padding:10px 12px;margin-bottom:4px;cursor:pointer;transition:all .2s;}
+.ficha-item:hover,.ficha-item.active{background:var(--surf2);border-left-color:var(--accent);}
+.ficha-item-name{font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;color:var(--tbright);margin-bottom:3px;}
+.ficha-item-type{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--tdim);letter-spacing:.08em;}
+.ficha-item-bars{display:flex;gap:4px;margin-top:6px;}
+.mini-bar{height:3px;border-radius:0;flex:1;}
+.ficha-item-del{float:right;background:none;border:none;color:var(--tdim);cursor:pointer;font-size:12px;margin-left:4px;}
+.ficha-item-del:hover{color:var(--danger);}
+/* MAIN CONTENT */
+.main{padding:24px;overflow-y:auto;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:16px;}
+.empty-state svg{opacity:.2;}
+.empty-state p{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--tdim);letter-spacing:.15em;text-align:center;}
+/* FICHA */
+.ficha-wrap{max-width:960px;}
+/* TOP BAR */
+.ficha-topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+.ficha-names{flex:1;}
+.ficha-name-input{background:none;border:none;border-bottom:1px solid var(--border);color:var(--tbright);font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;width:100%;outline:none;padding-bottom:4px;transition:border-color .2s;letter-spacing:.03em;}
+.ficha-name-input:focus{border-bottom-color:var(--accent);}
+.ficha-sub-row{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;}
+.ficha-sub-input{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:10px;padding:4px 8px;outline:none;letter-spacing:.08em;}
+.ficha-sub-input:focus{border-color:var(--accent);}
+.ficha-type-sel{background:var(--bg);border:1px solid var(--border);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:10px;padding:4px 8px;outline:none;letter-spacing:.1em;cursor:pointer;}
+.ficha-type-sel option{background:var(--surf);color:var(--text);}
+.ficha-actions{display:flex;gap:8px;}
+.btn-save{background:var(--accent);color:#000;border:none;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.12em;padding:7px 14px;cursor:pointer;transition:all .2s;}
+.btn-save:hover{background:#5fff88;}
+.btn-clone{background:none;border:1px solid var(--tdim);color:var(--tdim);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.12em;padding:7px 14px;cursor:pointer;transition:all .2s;}
+.btn-clone:hover{border-color:var(--accent);color:var(--accent);}
+/* SECTION HEADER */
+.sec-hdr{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--tdim);border-bottom:1px solid var(--border);padding-bottom:8px;margin:24px 0 14px;display:flex;align-items:center;gap:8px;}
+.sec-hdr::after{content:'';flex:1;height:1px;background:linear-gradient(to right,var(--border),transparent);}
+.sec-accent{color:var(--accent);}
+/* VITAL BARS */
+.vitals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:4px;}
+.vital-block{background:var(--surf);border:1px solid var(--border);padding:14px 16px;}
+.vital-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.15em;color:var(--tdim);margin-bottom:6px;}
+.vital-row{display:flex;align-items:center;gap:8px;}
+.vital-cur{font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;min-width:44px;text-align:center;}
+.vital-sep{color:var(--tdim);font-size:18px;}
+.vital-max{font-family:'Oswald',sans-serif;font-size:18px;color:var(--tdim);}
+.vital-num-input{background:none;border:none;outline:none;font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;width:52px;text-align:center;cursor:text;}
+.vital-num-input.max{font-size:18px;color:var(--tdim);width:40px;}
+.vital-bar{height:6px;background:var(--border);margin-top:10px;position:relative;}
+.vital-fill{height:100%;transition:width .4s ease;}
+.vital-btns{display:flex;gap:4px;margin-top:8px;}
+.vital-btn{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--tdim);font-family:'Share Tech Mono',monospace;font-size:12px;padding:3px;cursor:pointer;transition:all .2s;}
+.vital-btn:hover{border-color:var(--accent);color:var(--accent);}
+/* ATRIBUTOS */
+.atrib-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.atrib-box{background:var(--surf);border:1px solid var(--border);padding:12px 8px;text-align:center;position:relative;}
+.atrib-name{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:.1em;color:var(--tdim);margin-bottom:6px;}
+.atrib-val{font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:var(--tbright);line-height:1;}
+.atrib-val-input{background:none;border:none;outline:none;font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:var(--tbright);width:100%;text-align:center;cursor:text;}
+.atrib-mod{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--tdim);margin-top:4px;}
+/* PERÍCIAS */
+.pericias-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--border);}
+.pericia-row{background:var(--surf);padding:8px 12px;display:flex;align-items:center;gap:10px;}
+.pericia-name{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text);flex:1;letter-spacing:.06em;}
+.pericia-attr{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--tdim);min-width:24px;letter-spacing:.05em;}
+.pericia-val-input{background:var(--bg);border:1px solid var(--border);color:var(--tbright);font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;width:44px;text-align:center;padding:3px 4px;outline:none;}
+.pericia-val-input:focus{border-color:var(--accent);}
+.pericia-bonus{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--accent);min-width:28px;text-align:right;}
+/* DADO ROLLER */
+.dice-section{background:var(--surf);border:1px solid var(--border);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:4px;}
+.dice-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.dice-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.12em;color:var(--tdim);}
+.dice-btn{background:var(--adim);border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.1em;padding:6px 12px;cursor:pointer;transition:all .2s;}
+.dice-btn:hover{background:var(--accent);color:#000;}
+.dice-result{font-family:'Oswald',sans-serif;font-size:20px;font-weight:700;color:var(--tbright);margin-left:8px;}
+.dice-detail{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--tdim);margin-left:4px;}
+.dice-crit{color:var(--accent);animation:blink .5s 3;}
+.dice-fail{color:var(--danger);animation:blink .5s 3;}
+.roll-log{max-height:120px;overflow-y:auto;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;}
+.roll-entry{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--tdim);padding:2px 0;letter-spacing:.05em;border-bottom:1px solid rgba(31,43,36,.5);}
+.roll-entry .r-val{color:var(--tbright);}
+.roll-entry .r-crit{color:var(--accent);}
+.roll-entry .r-fail{color:var(--danger);}
+/* TRILHA */
+.trilha-block{background:var(--surf);border:1px solid var(--border);padding:14px 16px;margin-bottom:8px;}
+.trilha-name-input{background:none;border:none;border-bottom:1px solid var(--border);color:var(--accent);font-family:'Oswald',sans-serif;font-size:16px;font-weight:600;letter-spacing:.1em;outline:none;width:100%;padding-bottom:4px;margin-bottom:12px;}
+.trilha-name-input:focus{border-bottom-color:var(--accent);}
+.poder-row{background:var(--bg);border:1px solid var(--border);border-left:2px solid var(--adim);padding:10px 12px;margin-bottom:6px;display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:start;}
+.poder-nome-input{background:none;border:none;color:var(--tbright);font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;outline:none;width:100%;}
+.poder-desc-input{background:none;border:none;color:var(--tdim);font-family:'Source Serif 4',serif;font-size:12px;outline:none;width:100%;resize:none;line-height:1.5;margin-top:4px;grid-column:1/-1;}
+.poder-custo{background:var(--adim);border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 8px;letter-spacing:.1em;white-space:nowrap;cursor:pointer;}
+.btn-add-poder{background:none;border:1px dashed var(--border);color:var(--tdim);font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.12em;padding:8px;width:100%;cursor:pointer;transition:all .2s;margin-top:4px;}
+.btn-add-poder:hover{border-color:var(--accent);color:var(--accent);}
+.btn-rm{background:none;border:none;color:var(--tdim);cursor:pointer;font-size:12px;padding:2px;}
+.btn-rm:hover{color:var(--danger);}
+/* RITUAIS */
+.ritual-row{background:var(--bg);border:1px solid var(--border);border-left:2px solid var(--adim);padding:10px 12px;margin-bottom:6px;}
+.ritual-top{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;margin-bottom:6px;}
+.ritual-nome-input{background:none;border:none;color:var(--tbright);font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;outline:none;width:100%;}
+.afinidade-sel{background:var(--bg);border:1px solid var(--border);color:var(--warn);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 6px;outline:none;cursor:pointer;letter-spacing:.08em;}
+.afinidade-sel option{background:var(--surf);color:var(--text);}
+.nivel-sel{background:var(--bg);border:1px solid var(--border);color:var(--tdim);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 6px;outline:none;cursor:pointer;}
+.ritual-desc-input{background:none;border:none;color:var(--tdim);font-family:'Source Serif 4',serif;font-size:12px;outline:none;width:100%;resize:none;line-height:1.5;}
+.btn-add-ritual{background:none;border:1px dashed var(--border);color:var(--tdim);font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.12em;padding:8px;width:100%;cursor:pointer;transition:all .2s;margin-top:4px;}
+.btn-add-ritual:hover{border-color:var(--warn);color:var(--warn);}
+/* TRANSCENDÊNCIA */
+.trans-block{background:var(--surf);border:1px solid var(--border);padding:14px 16px;}
+.trans-nivel{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.trans-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.12em;color:var(--tdim);}
+.trans-dots{display:flex;gap:6px;}
+.trans-dot{width:14px;height:14px;border:1px solid var(--border);cursor:pointer;transition:all .2s;}
+.trans-dot.filled{background:var(--warn);border-color:var(--warn);}
+.trans-desc-input{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'Source Serif 4',serif;font-size:12px;width:100%;padding:8px 10px;outline:none;resize:none;line-height:1.6;}
+.trans-desc-input:focus{border-color:var(--warn);}
+/* NOTAS */
+.notas-input{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'Source Serif 4',serif;font-size:13px;width:100%;padding:12px;outline:none;resize:vertical;min-height:100px;line-height:1.7;}
+.notas-input:focus{border-color:var(--accent);}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(6px);z-index:1000;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--surf);border:1px solid var(--accent);width:100%;max-width:440px;position:relative;animation:modalin .2s ease;box-shadow:0 0 40px rgba(61,255,110,.15);}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--tdim);font-size:18px;cursor:pointer;}
+.modal-close:hover{color:var(--danger);}
+.modal-body{padding:32px;}
+.modal-title{font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;letter-spacing:.2em;color:var(--accent);margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--adim);}
+.mfield{margin-bottom:14px;}
+.mfield label{display:block;font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:.15em;color:var(--tdim);margin-bottom:4px;text-transform:uppercase;}
+.mfield input,.mfield select,.mfield textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:12px;padding:8px 10px;outline:none;transition:border-color .2s;resize:vertical;}
+.mfield input:focus,.mfield select:focus,.mfield textarea:focus{border-color:var(--accent);}
+.mfield select option{background:var(--surf);}
+.btn-confirm{width:100%;background:var(--accent);color:#000;border:none;font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;letter-spacing:.2em;padding:11px;cursor:pointer;margin-top:6px;}
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;font-family:'Share Tech Mono',monospace;font-size:11px;padding:10px 16px;letter-spacing:.1em;z-index:9999;transform:translateY(60px);opacity:0;transition:all .3s;pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+/* ROLL BUTTON inline */
+.roll-inline{background:none;border:1px solid var(--border);color:var(--tdim);font-family:'Share Tech Mono',monospace;font-size:8px;padding:2px 6px;cursor:pointer;letter-spacing:.08em;transition:all .2s;}
+.roll-inline:hover{border-color:var(--accent);color:var(--accent);}
+/* TAG TYPE */
+.type-tag{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:.15em;padding:2px 8px;border:1px solid;text-transform:uppercase;}
+.type-npc{color:var(--accent);border-color:var(--accent);}
+.type-ameaca{color:var(--danger);border-color:var(--danger);}
+.type-aliado{color:var(--pe);border-color:var(--pe);}
+.type-neutro{color:var(--tdim);border-color:var(--tdim);}
+/* SAVE indicator */
+.saved-ind{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--tdim);letter-spacing:.08em;}
+.saved-ind.ok{color:var(--accent);}
+</style>
+</head>
+<body>
+
+<div class="ticker"><span>◈ P.E.S.T. — SISTEMA DE FICHAS DE CAMPO — NARRADOR — USO INTERNO — NÍVEL Λ — TODAS AS FICHAS SÃO SALVAS LOCALMENTE — DADOS NÃO COMPARTILHADOS ◈</span></div>
+
+<header>
+  <div class="hdr">
+    <button class="logo" onclick="return false;">
+      <svg class="rad-svg" width="32" height="32" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#3dff6e" stroke-width="2.5"/>
+        <circle cx="50" cy="50" r="8" fill="#3dff6e"/>
+        <path d="M50 42 L38 22 A30 30 0 0 1 62 22 Z" fill="#3dff6e"/>
+        <path d="M57.2 55.2 L77 63 A30 30 0 0 1 62 82 Z" fill="#3dff6e"/>
+        <path d="M42.8 55.2 L23 63 A30 30 0 0 1 38 82 Z" fill="#3dff6e"/>
+        <circle cx="50" cy="50" r="14" fill="none" stroke="#3dff6e" stroke-width="1.5"/>
+      </svg>
+      <div>
+        <div class="logo-name">P.E.S.T.</div>
+        <div class="logo-sub">FICHAS DE CAMPO — NARRADOR</div>
+      </div>
+    </button>
+    <div class="hdr-div"></div>
+    <div class="hdr-title">ORDEM PARANORMAL — SISTEMA CRIS</div>
+    <div class="hdr-right">
+      <span class="saved-ind" id="save-ind">⬡ PRONTO</span>
+      <div class="date-disp" id="date-disp"></div>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-header">
+      <div class="sb-title">FICHAS SALVAS</div>
+      <button class="btn-new-ficha" onclick="openNewModal()">+ NOVA FICHA</button>
+      <input class="sb-search" type="text" placeholder="Buscar..." oninput="filterList(this.value)" id="sb-search">
+    </div>
+    <div class="ficha-list" id="ficha-list"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="main-area">
+    <div class="empty-state" id="empty-state">
+      <svg width="80" height="80" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#3dff6e" stroke-width="2"/>
+        <circle cx="50" cy="50" r="8" fill="#3dff6e"/>
+        <path d="M50 42 L38 22 A30 30 0 0 1 62 22 Z" fill="#3dff6e"/>
+        <path d="M57.2 55.2 L77 63 A30 30 0 0 1 62 82 Z" fill="#3dff6e"/>
+        <path d="M42.8 55.2 L23 63 A30 30 0 0 1 38 82 Z" fill="#3dff6e"/>
+      </svg>
+      <p>NENHUMA FICHA SELECIONADA<br>CRIE UMA NOVA FICHA PARA COMEÇAR</p>
+    </div>
+    <div class="ficha-wrap" id="ficha-editor" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- NOVA FICHA MODAL -->
+<div class="modal-overlay" id="new-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('new-modal')">✕</button>
+    <div class="modal-body">
+      <div class="modal-title">NOVA FICHA</div>
+      <div class="mfield"><label>Nome</label><input type="text" id="nf-name" placeholder="Nome do NPC ou Ameaça" onkeydown="if(event.key==='Enter')confirmNew()"></div>
+      <div class="mfield"><label>Tipo</label>
+        <select id="nf-type">
+          <option value="npc">NPC</option>
+          <option value="ameaca">Ameaça</option>
+          <option value="aliado">Aliado</option>
+          <option value="neutro">Neutro</option>
+        </select>
+      </div>
+      <div class="mfield"><label>Trilha / Origem</label><input type="text" id="nf-trilha" placeholder="Ex: Agente P.E.S.T., Cultista, Criatura..."></div>
+      <button class="btn-confirm" onclick="confirmNew()">⬡ CRIAR FICHA</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONSTANTS ───────────────────────────────────────────────────
+const STORAGE_KEY = 'pest_fichas_v2';
+
+const ATRIBUTOS = ['AGI','FOR','INT','PRE','VIG'];
+const ATRIB_FULL = {AGI:'Agilidade',FOR:'Força',INT:'Intelecto',PRE:'Presença',VIG:'Vigor'};
+
+const PERICIAS = [
+  {nome:'Acrobacia',attr:'AGI'},{nome:'Adestramento',attr:'PRE'},
+  {nome:'Atletismo',attr:'AGI'},{nome:'Atualidades',attr:'INT'},
+  {nome:'Ciências',attr:'INT'},{nome:'Crime',attr:'AGI'},
+  {nome:'Diplomacia',attr:'PRE'},{nome:'Enganação',attr:'PRE'},
+  {nome:'Fortitude',attr:'VIG'},{nome:'Furtividade',attr:'AGI'},
+  {nome:'Iniciativa',attr:'AGI'},{nome:'Intimidação',attr:'PRE'},
+  {nome:'Intuição',attr:'PRE'},{nome:'Investigação',attr:'INT'},
+  {nome:'Luta',attr:'AGI'},{nome:'Medicina',attr:'INT'},
+  {nome:'Ocultismo',attr:'INT'},{nome:'Percepção',attr:'PRE'},
+  {nome:'Pilotagem',attr:'AGI'},{nome:'Pontaria',attr:'AGI'},
+  {nome:'Profissão',attr:'INT'},{nome:'Reflexos',attr:'AGI'},
+  {nome:'Religião',attr:'PRE'},{nome:'Sobrevivência',attr:'INT'},
+  {nome:'Tatica',attr:'INT'},{nome:'Tecnologia',attr:'INT'},
+  {nome:'Vontade',attr:'PRE'}
+];
+
+const AFINIDADES = ['Morte','Sangue','Medo','Energia','Conhecimento'];
+
+// ── STATE ───────────────────────────────────────────────────────
+let fichas = [];
+let currentId = null;
+let rollLog = [];
+
+// ── STORAGE ─────────────────────────────────────────────────────
+function saveFichas() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fichas));
+    setSaveInd('ok');
+  } catch(e){ setSaveInd('err'); }
+}
+function loadFichas() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    fichas = d ? JSON.parse(d) : [];
+  } catch { fichas = []; }
+}
+function setSaveInd(st) {
+  const el = document.getElementById('save-ind');
+  if(st==='ok'){ el.textContent='✓ SALVO'; el.className='saved-ind ok'; setTimeout(()=>{el.textContent='⬡ PRONTO';el.className='saved-ind';},2000); }
+  else { el.textContent='⚠ ERRO'; el.className='saved-ind'; }
+}
+
+// ── HELPERS ─────────────────────────────────────────────────────
+function uid(){ return Date.now() + Math.random().toString(36).slice(2,6); }
+function clamp(v,min,max){ return Math.max(min,Math.min(max,Number(v)||0)); }
+function modText(val){ const m=Math.floor((val-10)/2); return (m>=0?'+':'')+m; }
+
+function makeBlankFicha(name, type, trilha) {
+  const atribs = {};
+  ATRIBUTOS.forEach(a=>atribs[a]=10);
+  const pericias = {};
+  PERICIAS.forEach(p=>pericias[p.nome]=0);
+  return {
+    id: uid(), name, type, trilha: trilha||'',
+    origem:'', nivel:'', descricao:'',
+    pv:{cur:20,max:20}, pe:{cur:20,max:20}, san:{cur:20,max:20},
+    def:10, ataque:'', dano:'',
+    atribs, pericias,
+    poderes:[], rituais:[],
+    trans:{ nivel:0, desc:'' },
+    notas:''
+  };
+}
+
+// ── DICE ────────────────────────────────────────────────────────
+function rolar(faces, label, bonus) {
+  const raw = Math.floor(Math.random()*faces)+1;
+  const total = raw + (bonus||0);
+  const isCrit = raw === faces;
+  const isFail = raw === 1;
+  const entry = { label: label||`d${faces}`, raw, total, bonus: bonus||0, crit: isCrit, fail: isFail, ts: Date.now() };
+  rollLog.unshift(entry);
+  if(rollLog.length>30) rollLog.pop();
+  updateRollLog();
+  return entry;
+}
+
+function updateRollLog() {
+  const el = document.getElementById('roll-log');
+  if(!el) return;
+  el.innerHTML = rollLog.slice(0,15).map(e=>{
+    const cl = e.crit?'r-crit':e.fail?'r-fail':'r-val';
+    const extra = e.crit?' — CRÍTICO!':e.fail?' — FALHA CRÍTICA!':'';
+    const bonusTxt = e.bonus?` (${e.raw}${e.bonus>=0?'+':''}${e.bonus})`:'';
+    return `<div class="roll-entry"><span style="color:var(--tdim)">${e.label}: </span><span class="${cl}">${e.total}${bonusTxt}</span>${extra}</div>`;
+  }).join('');
+}
+
+function rolarPericia(nome, val, atribVal) {
+  const bonus = Math.floor((atribVal-10)/2) + (val||0);
+  return rolar(20, nome, bonus);
+}
+
+// ── RENDER SIDEBAR ───────────────────────────────────────────────
+function renderSidebar(filter) {
+  const list = document.getElementById('ficha-list');
+  let items = fichas;
+  if(filter) items = fichas.filter(f=>f.name.toLowerCase().includes(filter.toLowerCase()));
+  items = [...items].sort((a,b)=>a.name.localeCompare(b.name));
+  list.innerHTML = '';
+  items.forEach(f=>{
+    const div = document.createElement('div');
+    div.className = 'ficha-item' + (f.id===currentId?' active':'');
+    const pvPct = f.pv.max>0?Math.round(f.pv.cur/f.pv.max*100):0;
+    const pePct = f.pe.max>0?Math.round(f.pe.cur/f.pe.max*100):0;
+    const sanPct = f.san.max>0?Math.round(f.san.cur/f.san.max*100):0;
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div class="ficha-item-name">${f.name}</div>
+          <div class="ficha-item-type"><span class="type-tag type-${f.type}">${f.type.toUpperCase()}</span>${f.trilha?' — '+f.trilha:''}</div>
+        </div>
+        <button class="ficha-item-del" onclick="event.stopPropagation();deleteFicha('${f.id}')">✕</button>
+      </div>
+      <div class="ficha-item-bars">
+        <div class="mini-bar" style="background:linear-gradient(to right,#ff3d6e ${pvPct}%,var(--border) ${pvPct}%)" title="PV ${f.pv.cur}/${f.pv.max}"></div>
+        <div class="mini-bar" style="background:linear-gradient(to right,#4dd9ff ${pePct}%,var(--border) ${pePct}%)" title="PE ${f.pe.cur}/${f.pe.max}"></div>
+        <div class="mini-bar" style="background:linear-gradient(to right,#ff8c3d ${sanPct}%,var(--border) ${sanPct}%)" title="SAN ${f.san.cur}/${f.san.max}"></div>
+      </div>`;
+    div.onclick = ()=>selectFicha(f.id);
+    list.appendChild(div);
+  });
+}
+
+function filterList(v){ renderSidebar(v); }
+
+// ── SELECT / RENDER FICHA ────────────────────────────────────────
+function selectFicha(id) {
+  currentId = id;
+  const f = fichas.find(x=>x.id===id);
+  if(!f) return;
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('ficha-editor').style.display='block';
+  renderFichaEditor(f);
+  renderSidebar(document.getElementById('sb-search').value);
+}
+
+function renderFichaEditor(f) {
+  const ed = document.getElementById('ficha-editor');
+  ed.innerHTML = buildFichaHTML(f);
+  bindFichaEvents(f);
+  updateRollLog();
+}
+
+function buildFichaHTML(f) {
+  const typeTag = `<span class="type-tag type-${f.type}">${f.type.toUpperCase()}</span>`;
+
+  // Atributos
+  const atribsHTML = ATRIBUTOS.map(a=>`
+    <div class="atrib-box">
+      <div class="atrib-name">${ATRIB_FULL[a]}</div>
+      <input class="atrib-val-input" type="number" min="1" max="30" value="${f.atribs[a]||10}" data-atrib="${a}" id="atrib-${a}">
+      <div class="atrib-mod" id="mod-${a}">${modText(f.atribs[a]||10)}</div>
+    </div>`).join('');
+
+  // Perícias
+  const pericHTML = PERICIAS.map(p=>{
+    const aVal = f.atribs[p.attr]||10;
+    const bonus = Math.floor((aVal-10)/2)+(f.pericias[p.nome]||0);
+    return `<div class="pericia-row">
+      <span class="pericia-attr">${p.attr}</span>
+      <span class="pericia-name">${p.nome}</span>
+      <input class="pericia-val-input" type="number" min="0" max="20" value="${f.pericias[p.nome]||0}" data-pericias="${p.nome}" id="per-${p.nome.replace(/\s/g,'_')}">
+      <span class="pericia-bonus" id="bon-${p.nome.replace(/\s/g,'_')}">${bonus>=0?'+':''}${bonus}</span>
+      <button class="roll-inline" onclick="rollPericia('${p.nome}')">d20</button>
+    </div>`;
+  }).join('');
+
+  // Poderes
+  const poderesHTML = (f.poderes||[]).map((p,i)=>`
+    <div class="poder-row" id="poder-${i}">
+      <input class="poder-nome-input" value="${p.nome||''}" placeholder="Nome do poder" oninput="updatePoder(${i},'nome',this.value)">
+      <input type="text" style="background:var(--adim);border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 8px;outline:none;width:80px;" value="${p.custo||''}" placeholder="Custo PE" oninput="updatePoder(${i},'custo',this.value)">
+      <button class="btn-rm" onclick="removePoder(${i})">✕</button>
+      <textarea class="poder-desc-input" rows="2" placeholder="Descrição do poder..." oninput="updatePoder(${i},'desc',this.value)">${p.desc||''}</textarea>
+    </div>`).join('');
+
+  // Rituais
+  const rituaisHTML = (f.rituais||[]).map((r,i)=>`
+    <div class="ritual-row" id="ritual-${i}">
+      <div class="ritual-top">
+        <input class="ritual-nome-input" value="${r.nome||''}" placeholder="Nome do ritual" oninput="updateRitual(${i},'nome',this.value)">
+        <select class="afinidade-sel" onchange="updateRitual(${i},'afinidade',this.value)">
+          ${AFINIDADES.map(af=>`<option ${r.afinidade===af?'selected':''}>${af}</option>`).join('')}
+        </select>
+        <select class="nivel-sel" onchange="updateRitual(${i},'nivel',this.value)">
+          ${[1,2,3,4].map(n=>`<option ${r.nivel==n?'selected':''}>${n}° Círculo</option>`).join('')}
+        </select>
+        <button class="btn-rm" onclick="removeRitual(${i})">✕</button>
+      </div>
+      <textarea class="ritual-desc-input" rows="2" placeholder="Efeito, custo PE, alcance..." oninput="updateRitual(${i},'desc',this.value)">${r.desc||''}</textarea>
+    </div>`).join('');
+
+  // Transcendência dots
+  const dotHTML = [1,2,3,4,5].map(n=>`<div class="trans-dot ${f.trans.nivel>=n?'filled':''}" onclick="setTrans(${n})"></div>`).join('');
+
+  return `
+  <div class="ficha-topbar">
+    <div class="ficha-names">
+      <input class="ficha-name-input" value="${f.name}" placeholder="Nome" id="fname" oninput="updateField('name',this.value)">
+      <div class="ficha-sub-row">
+        ${typeTag}
+        <select class="ficha-type-sel" onchange="updateField('type',this.value);renderSidebar();" id="ftype">
+          ${['npc','ameaca','aliado','neutro'].map(t=>`<option value="${t}" ${f.type===t?'selected':''}>${t.toUpperCase()}</option>`).join('')}
+        </select>
+        <input class="ficha-sub-input" value="${f.trilha||''}" placeholder="Trilha / Origem" id="ftrilha" oninput="updateField('trilha',this.value)" style="width:160px;">
+        <input class="ficha-sub-input" value="${f.nivel||''}" placeholder="Nível" id="fnivel" oninput="updateField('nivel',this.value)" style="width:70px;">
+        <input class="ficha-sub-input" value="${f.origem||''}" placeholder="Origem" id="forigem" oninput="updateField('origem',this.value)" style="width:130px;">
+      </div>
+    </div>
+    <div class="ficha-actions">
+      <button class="btn-clone" onclick="clonarFicha()">⬡ CLONAR</button>
+      <button class="btn-save" onclick="saveCurrent()">⬡ SALVAR</button>
+    </div>
+  </div>
+
+  <!-- VITAIS -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> PONTOS VITAIS</div>
+  <div class="vitals">
+    <div class="vital-block">
+      <div class="vital-label" style="color:var(--pv)">PONTOS DE VIDA (PV)</div>
+      <div class="vital-row">
+        <input class="vital-num-input" type="number" value="${f.pv.cur}" id="pv-cur" min="0" oninput="updateVital('pv','cur',this.value)">
+        <span class="vital-sep">/</span>
+        <input class="vital-num-input max" type="number" value="${f.pv.max}" id="pv-max" min="1" oninput="updateVital('pv','max',this.value)">
+      </div>
+      <div class="vital-bar"><div class="vital-fill" id="pv-bar" style="width:${Math.round(f.pv.cur/f.pv.max*100)}%;background:var(--pv);"></div></div>
+      <div class="vital-btns">
+        <button class="vital-btn" onclick="deltaVital('pv',-1)">−1</button>
+        <button class="vital-btn" onclick="deltaVital('pv',-5)">−5</button>
+        <button class="vital-btn" onclick="deltaVital('pv',5)">+5</button>
+        <button class="vital-btn" onclick="deltaVital('pv',1)">+1</button>
+        <button class="vital-btn" onclick="resetVital('pv')" style="color:var(--pv);border-color:var(--pv);">MAX</button>
+      </div>
+    </div>
+    <div class="vital-block">
+      <div class="vital-label" style="color:var(--pe)">PONTOS DE ESFORÇO (PE)</div>
+      <div class="vital-row">
+        <input class="vital-num-input" type="number" value="${f.pe.cur}" id="pe-cur" min="0" oninput="updateVital('pe','cur',this.value)">
+        <span class="vital-sep">/</span>
+        <input class="vital-num-input max" type="number" value="${f.pe.max}" id="pe-max" min="1" oninput="updateVital('pe','max',this.value)">
+      </div>
+      <div class="vital-bar"><div class="vital-fill" id="pe-bar" style="width:${Math.round(f.pe.cur/f.pe.max*100)}%;background:var(--pe);"></div></div>
+      <div class="vital-btns">
+        <button class="vital-btn" onclick="deltaVital('pe',-1)">−1</button>
+        <button class="vital-btn" onclick="deltaVital('pe',-5)">−5</button>
+        <button class="vital-btn" onclick="deltaVital('pe',5)">+5</button>
+        <button class="vital-btn" onclick="deltaVital('pe',1)">+1</button>
+        <button class="vital-btn" onclick="resetVital('pe')" style="color:var(--pe);border-color:var(--pe);">MAX</button>
+      </div>
+    </div>
+    <div class="vital-block">
+      <div class="vital-label" style="color:var(--san)">SANIDADE (SAN)</div>
+      <div class="vital-row">
+        <input class="vital-num-input" type="number" value="${f.san.cur}" id="san-cur" min="0" oninput="updateVital('san','cur',this.value)">
+        <span class="vital-sep">/</span>
+        <input class="vital-num-input max" type="number" value="${f.san.max}" id="san-max" min="1" oninput="updateVital('san','max',this.value)">
+      </div>
+      <div class="vital-bar"><div class="vital-fill" id="san-bar" style="width:${Math.round(f.san.cur/f.san.max*100)}%;background:var(--san);"></div></div>
+      <div class="vital-btns">
+        <button class="vital-btn" onclick="deltaVital('san',-1)">−1</button>
+        <button class="vital-btn" onclick="deltaVital('san',-5)">−5</button>
+        <button class="vital-btn" onclick="deltaVital('san',5)">+5</button>
+        <button class="vital-btn" onclick="deltaVital('san',1)">+1</button>
+        <button class="vital-btn" onclick="resetVital('san')" style="color:var(--san);border-color:var(--san);">MAX</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMBATE -->
+  <div class="sec-hdr" style="margin-top:16px;"><span class="sec-accent">◈</span> COMBATE</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:4px;">
+    ${[['Defesa','def','DEF'],['Ataque','ataque','ATK'],['Dano','dano','DMG']].map(([l,k,badge])=>`
+    <div style="background:var(--surf);border:1px solid var(--border);padding:12px 14px;">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.12em;color:var(--tdim);margin-bottom:6px;">${badge}</div>
+      <input style="background:none;border:none;border-bottom:1px solid var(--border);color:var(--tbright);font-family:'Oswald',sans-serif;font-size:20px;font-weight:700;outline:none;width:100%;" value="${f[k]||''}" placeholder="${l}" oninput="updateField('${k}',this.value)">
+    </div>`).join('')}
+  </div>
+
+  <!-- ROLAGEM -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> ROLAGEM DE DADOS</div>
+  <div class="dice-section">
+    <div class="dice-row">
+      <span class="dice-label">DADO:</span>
+      ${[4,6,8,10,12,20,100].map(d=>`<button class="dice-btn" onclick="doRoll(${d})">d${d}</button>`).join('')}
+      <span class="dice-result" id="dice-result">—</span>
+      <span class="dice-detail" id="dice-detail"></span>
+    </div>
+    <div class="roll-log" id="roll-log"></div>
+  </div>
+
+  <!-- ATRIBUTOS -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> ATRIBUTOS</div>
+  <div class="atrib-grid">${atribsHTML}</div>
+
+  <!-- PERÍCIAS -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> PERÍCIAS</div>
+  <div class="pericias-grid">${pericHTML}</div>
+
+  <!-- PODERES / TRILHA -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> PODERES & TRILHA</div>
+  <div class="trilha-block">
+    <input class="trilha-name-input" value="${f.trilha||''}" placeholder="Nome da Trilha" oninput="updateField('trilha',this.value)">
+    <div id="poderes-list">${poderesHTML}</div>
+    <button class="btn-add-poder" onclick="addPoder()">+ ADICIONAR PODER</button>
+  </div>
+
+  <!-- RITUAIS -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> RITUAIS</div>
+  <div id="rituais-list">${rituaisHTML}</div>
+  <button class="btn-add-ritual" onclick="addRitual()">+ ADICIONAR RITUAL</button>
+
+  <!-- TRANSCENDÊNCIA -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> TRANSCENDÊNCIA</div>
+  <div class="trans-block">
+    <div class="trans-nivel">
+      <span class="trans-label">NÍVEL DE TRANSCENDÊNCIA:</span>
+      <div class="trans-dots" id="trans-dots">${dotHTML}</div>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--warn);margin-left:8px;" id="trans-val">${f.trans.nivel}/5</span>
+    </div>
+    <textarea class="trans-desc-input" rows="3" placeholder="Descrição da transcendência, efeitos paranormais, deformações..." oninput="updateTrans('desc',this.value)">${f.trans.desc||''}</textarea>
+  </div>
+
+  <!-- NOTAS -->
+  <div class="sec-hdr"><span class="sec-accent">◈</span> NOTAS DO NARRADOR</div>
+  <textarea class="notas-input" rows="5" placeholder="Notas pessoais, motivações, segredos, conexões com outros NPCs..." oninput="updateField('notas',this.value)">${f.notas||''}</textarea>
+  <div style="height:40px;"></div>`;
+}
+
+function bindFichaEvents(f) {
+  // atributos — update mods and pericia bonuses on change
+  ATRIBUTOS.forEach(a=>{
+    const el = document.getElementById('atrib-'+a);
+    if(el) el.addEventListener('input', ()=>{
+      const v = clamp(el.value,1,30);
+      document.getElementById('mod-'+a).textContent = modText(v);
+      // update pericia bonuses
+      PERICIAS.filter(p=>p.attr===a).forEach(p=>{
+        const pid = 'per-'+p.nome.replace(/\s/g,'_');
+        const bid = 'bon-'+p.nome.replace(/\s/g,'_');
+        const pEl = document.getElementById(pid);
+        const bEl = document.getElementById(bid);
+        if(pEl&&bEl){
+          const bonus = Math.floor((v-10)/2)+(parseInt(pEl.value)||0);
+          bEl.textContent = (bonus>=0?'+':'')+bonus;
+        }
+      });
+    });
+  });
+  PERICIAS.forEach(p=>{
+    const el = document.getElementById('per-'+p.nome.replace(/\s/g,'_'));
+    if(el) el.addEventListener('input', ()=>{
+      const aVal = parseInt(document.getElementById('atrib-'+p.attr)?.value)||10;
+      const bonus = Math.floor((aVal-10)/2)+(parseInt(el.value)||0);
+      const bEl = document.getElementById('bon-'+p.nome.replace(/\s/g,'_'));
+      if(bEl) bEl.textContent = (bonus>=0?'+':'')+bonus;
+    });
+  });
+}
+
+// ── FICHA MUTATIONS ──────────────────────────────────────────────
+function getFicha(){ return fichas.find(f=>f.id===currentId); }
+
+function updateField(key, val) {
+  const f = getFicha(); if(!f) return;
+  f[key] = val;
+  if(key==='name') renderSidebar(document.getElementById('sb-search').value);
+}
+
+function updateVital(vital, key, val) {
+  const f = getFicha(); if(!f) return;
+  const num = Math.max(0, parseInt(val)||0);
+  f[vital][key] = num;
+  const cur = f[vital].cur, max = Math.max(1,f[vital].max);
+  const pct = Math.round(clamp(cur/max,0,1)*100);
+  const bar = document.getElementById(vital+'-bar');
+  if(bar) bar.style.width = pct+'%';
+  renderSidebar(document.getElementById('sb-search').value);
+}
+
+function deltaVital(vital, delta) {
+  const f = getFicha(); if(!f) return;
+  f[vital].cur = clamp(f[vital].cur + delta, 0, f[vital].max);
+  const el = document.getElementById(vital+'-cur');
+  if(el) el.value = f[vital].cur;
+  const bar = document.getElementById(vital+'-bar');
+  if(bar) bar.style.width = Math.round(f[vital].cur/Math.max(1,f[vital].max)*100)+'%';
+  renderSidebar(document.getElementById('sb-search').value);
+}
+
+function resetVital(vital) {
+  const f = getFicha(); if(!f) return;
+  f[vital].cur = f[vital].max;
+  const el = document.getElementById(vital+'-cur');
+  if(el) el.value = f[vital].cur;
+  const bar = document.getElementById(vital+'-bar');
+  if(bar) bar.style.width = '100%';
+  renderSidebar(document.getElementById('sb-search').value);
+}
+
+function updateTrans(key, val) {
+  const f = getFicha(); if(!f) return;
+  f.trans[key] = val;
+}
+
+function setTrans(n) {
+  const f = getFicha(); if(!f) return;
+  f.trans.nivel = f.trans.nivel === n ? n-1 : n;
+  document.querySelectorAll('.trans-dot').forEach((d,i)=>{
+    d.classList.toggle('filled', i < f.trans.nivel);
+  });
+  document.getElementById('trans-val').textContent = f.trans.nivel+'/5';
+}
+
+// Atributos save on blur
+document.addEventListener('change', e=>{
+  const f = getFicha(); if(!f) return;
+  if(e.target.dataset.atrib) {
+    const a = e.target.dataset.atrib;
+    f.atribs[a] = clamp(e.target.value,1,30);
+  }
+  if(e.target.dataset.pericias) {
+    const p = e.target.dataset.pericias;
+    f.pericias[p] = clamp(e.target.value,0,20);
+  }
+});
+
+// ── PODERES ──────────────────────────────────────────────────────
+function addPoder() {
+  const f = getFicha(); if(!f) return;
+  f.poderes.push({nome:'',custo:'',desc:''});
+  const list = document.getElementById('poderes-list');
+  const i = f.poderes.length-1;
+  const div = document.createElement('div');
+  div.className='poder-row'; div.id='poder-'+i;
+  div.innerHTML=`<input class="poder-nome-input" value="" placeholder="Nome do poder" oninput="updatePoder(${i},'nome',this.value)">
+    <input type="text" style="background:var(--adim);border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 8px;outline:none;width:80px;" value="" placeholder="Custo PE" oninput="updatePoder(${i},'custo',this.value)">
+    <button class="btn-rm" onclick="removePoder(${i})">✕</button>
+    <textarea class="poder-desc-input" rows="2" placeholder="Descrição do poder..." oninput="updatePoder(${i},'desc',this.value)"></textarea>`;
+  list.appendChild(div);
+}
+function updatePoder(i,k,v){ const f=getFicha(); if(f&&f.poderes[i]) f.poderes[i][k]=v; }
+function removePoder(i){
+  const f=getFicha(); if(!f) return;
+  f.poderes.splice(i,1);
+  document.getElementById('poderes-list').innerHTML = f.poderes.map((p,idx)=>`
+    <div class="poder-row" id="poder-${idx}">
+      <input class="poder-nome-input" value="${p.nome||''}" placeholder="Nome do poder" oninput="updatePoder(${idx},'nome',this.value)">
+      <input type="text" style="background:var(--adim);border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 8px;outline:none;width:80px;" value="${p.custo||''}" placeholder="Custo PE" oninput="updatePoder(${idx},'custo',this.value)">
+      <button class="btn-rm" onclick="removePoder(${idx})">✕</button>
+      <textarea class="poder-desc-input" rows="2" placeholder="Descrição do poder..." oninput="updatePoder(${idx},'desc',this.value)">${p.desc||''}</textarea>
+    </div>`).join('');
+}
+
+// ── RITUAIS ──────────────────────────────────────────────────────
+function addRitual() {
+  const f = getFicha(); if(!f) return;
+  f.rituais.push({nome:'',afinidade:'Conhecimento',nivel:1,desc:''});
+  const list = document.getElementById('rituais-list');
+  const i = f.rituais.length-1;
+  const div = document.createElement('div');
+  div.className='ritual-row'; div.id='ritual-'+i;
+  div.innerHTML=`<div class="ritual-top">
+    <input class="ritual-nome-input" value="" placeholder="Nome do ritual" oninput="updateRitual(${i},'nome',this.value)">
+    <select class="afinidade-sel" onchange="updateRitual(${i},'afinidade',this.value)">
+      ${AFINIDADES.map(af=>`<option>${af}</option>`).join('')}
+    </select>
+    <select class="nivel-sel" onchange="updateRitual(${i},'nivel',this.value)">
+      ${[1,2,3,4].map(n=>`<option>${n}° Círculo</option>`).join('')}
+    </select>
+    <button class="btn-rm" onclick="removeRitual(${i})">✕</button>
+  </div>
+  <textarea class="ritual-desc-input" rows="2" placeholder="Efeito, custo PE, alcance..." oninput="updateRitual(${i},'desc',this.value)"></textarea>`;
+  list.appendChild(div);
+}
+function updateRitual(i,k,v){ const f=getFicha(); if(f&&f.rituais[i]) f.rituais[i][k]=v; }
+function removeRitual(i){
+  const f=getFicha(); if(!f) return;
+  f.rituais.splice(i,1);
+  document.getElementById('rituais-list').innerHTML = f.rituais.map((r,idx)=>`
+    <div class="ritual-row" id="ritual-${idx}">
+      <div class="ritual-top">
+        <input class="ritual-nome-input" value="${r.nome||''}" placeholder="Nome do ritual" oninput="updateRitual(${idx},'nome',this.value)">
+        <select class="afinidade-sel" onchange="updateRitual(${idx},'afinidade',this.value)">
+          ${AFINIDADES.map(af=>`<option ${r.afinidade===af?'selected':''}>${af}</option>`).join('')}
+        </select>
+        <select class="nivel-sel" onchange="updateRitual(${idx},'nivel',this.value)">
+          ${[1,2,3,4].map(n=>`<option ${r.nivel==n?'selected':''}>${n}° Círculo</option>`).join('')}
+        </select>
+        <button class="btn-rm" onclick="removeRitual(${idx})">✕</button>
+      </div>
+      <textarea class="ritual-desc-input" rows="2" placeholder="Efeito, custo PE, alcance..." oninput="updateRitual(${idx},'desc',this.value)">${r.desc||''}</textarea>
+    </div>`).join('');
+}
+
+// ── ROLL PERÍCIA ─────────────────────────────────────────────────
+function rollPericia(nome) {
+  const f = getFicha(); if(!f) return;
+  const p = PERICIAS.find(x=>x.nome===nome);
+  const aVal = f.atribs[p.attr]||10;
+  const pVal = f.pericias[nome]||0;
+  const bonus = Math.floor((aVal-10)/2)+pVal;
+  const entry = rolar(20, nome, bonus);
+  const res = document.getElementById('dice-result');
+  const det = document.getElementById('dice-detail');
+  if(res) { res.textContent = entry.total; res.className = 'dice-result'+(entry.crit?' dice-crit':entry.fail?' dice-fail':''); }
+  if(det) det.textContent = entry.crit?'CRÍTICO!':entry.fail?'FALHA CRÍTICA!':`(${entry.raw}+${bonus})`;
+  showToast(`${nome}: ${entry.total}${entry.crit?' — CRÍTICO!':(entry.fail?' — FALHA!':'')}`);
+}
+
+function doRoll(faces) {
+  const entry = rolar(faces);
+  const res = document.getElementById('dice-result');
+  const det = document.getElementById('dice-detail');
+  if(res) { res.textContent = entry.total; res.className='dice-result'+(entry.crit?' dice-crit':entry.fail?' dice-fail':''); }
+  if(det) det.textContent = entry.crit?'CRÍTICO!':entry.fail?'FALHA!':'';
+  showToast(`d${faces}: ${entry.total}${entry.crit?' — CRÍTICO!':(entry.fail?' — FALHA!':'')}`);
+}
+
+// ── SAVE ─────────────────────────────────────────────────────────
+function saveCurrent() {
+  const f = getFicha(); if(!f) return;
+  // collect all current input values
+  ATRIBUTOS.forEach(a=>{ const el=document.getElementById('atrib-'+a); if(el) f.atribs[a]=clamp(el.value,1,30); });
+  PERICIAS.forEach(p=>{ const el=document.getElementById('per-'+p.nome.replace(/\s/g,'_')); if(el) f.pericias[p.nome]=clamp(el.value,0,20); });
+  ['name','type','trilha','nivel','origem','def','ataque','dano','notas'].forEach(k=>{ const el=document.getElementById('f'+k)||document.querySelector(`[oninput*="'${k}'"]`); });
+  saveFichas();
+  renderSidebar(document.getElementById('sb-search').value);
+  showToast('⬡ FICHA SALVA');
+}
+
+// ── CLONE ────────────────────────────────────────────────────────
+function clonarFicha() {
+  const f = getFicha(); if(!f) return;
+  const clone = JSON.parse(JSON.stringify(f));
+  clone.id = uid();
+  clone.name = f.name + ' (cópia)';
+  fichas.push(clone);
+  saveFichas();
+  selectFicha(clone.id);
+  renderSidebar(document.getElementById('sb-search').value);
+  showToast('Ficha clonada');
+}
+
+// ── DELETE ────────────────────────────────────────────────────────
+function deleteFicha(id) {
+  if(!confirm('Apagar esta ficha?')) return;
+  fichas = fichas.filter(f=>f.id!==id);
+  if(currentId===id) {
+    currentId=null;
+    document.getElementById('empty-state').style.display='flex';
+    document.getElementById('ficha-editor').style.display='none';
+  }
+  saveFichas();
+  renderSidebar(document.getElementById('sb-search').value);
+}
+
+// ── NEW MODAL ────────────────────────────────────────────────────
+function openNewModal() {
+  document.getElementById('nf-name').value='';
+  document.getElementById('nf-type').value='npc';
+  document.getElementById('nf-trilha').value='';
+  document.getElementById('new-modal').classList.add('active');
+  setTimeout(()=>document.getElementById('nf-name').focus(),100);
+}
+function confirmNew() {
+  const name = document.getElementById('nf-name').value.trim();
+  if(!name) return;
+  const type = document.getElementById('nf-type').value;
+  const trilha = document.getElementById('nf-trilha').value.trim();
+  const f = makeBlankFicha(name,type,trilha);
+  fichas.push(f);
+  saveFichas();
+  closeModal('new-modal');
+  renderSidebar();
+  selectFicha(f.id);
+  showToast('Ficha criada: '+name);
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('active'); });
+});
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function showToast(msg,err=false) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.background=err?'#ff3d3d':'#3dff6e'; t.style.color=err?'#fff':'#000';
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── AUTO-SAVE on input ────────────────────────────────────────────
+let saveTimer=null;
+document.getElementById('ficha-editor').addEventListener('input',()=>{
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const f=getFicha(); if(!f) return;
+    ATRIBUTOS.forEach(a=>{ const el=document.getElementById('atrib-'+a); if(el) f.atribs[a]=clamp(el.value,1,30); });
+    PERICIAS.forEach(p=>{ const el=document.getElementById('per-'+p.nome.replace(/\s/g,'_')); if(el) f.pericias[p.nome]=clamp(el.value,0,20); });
+    saveFichas();
+    renderSidebar(document.getElementById('sb-search').value);
+  },800);
+});
+
+// ── CLOCK ─────────────────────────────────────────────────────────
+function updateClock(){ document.getElementById('date-disp').textContent=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+updateClock(); setInterval(updateClock,1000);
+
+// ── INIT ──────────────────────────────────────────────────────────
+loadFichas();
+renderSidebar();
+</script>
+</body>
+</html>
